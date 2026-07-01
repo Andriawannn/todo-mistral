@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neo-Todo</title>
+    <style>
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #FFFBEB;
+            --primary: #FF5722;
+            --accent: #FFEB3B;
+            --text: #1A1A1A;
+            --border: #000000;
+            --delete: #D32F2F;
+            --delete-hover: #B71C1C;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            background-color: var(--bg);
+            font-family: 'Courier New', Courier, monospace;
+            color: var(--text);
+            line-height: 1.4;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+        }
+
+        /* ===== LAYOUT ===== */
+        .container {
+            max-width: 560px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* ===== HEADER ===== */
+        header {
+            text-align: center;
+            padding: 1.5rem;
+            border: 4px solid var(--border);
+            background-color: var(--bg);
+            box-shadow: 6px 6px 0px var(--border);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            letter-spacing: 0.1em;
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+
+        header p {
+            font-size: 0.9rem;
+            color: var(--text);
+            margin-top: 0.5rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        main {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* ===== INPUT SECTION ===== */
+        .input-section {
+            display: flex;
+            gap: 1rem;
+            padding: 1.5rem;
+            border: 4px solid var(--border);
+            background-color: var(--bg);
+            box-shadow: 6px 6px 0px var(--border);
+        }
+
+        .input-section input {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            font-family: inherit;
+            border: 3px solid var(--border);
+            background-color: var(--bg);
+            color: var(--text);
+            box-shadow: 4px 4px 0px var(--border);
+            outline: none;
+            transition: all 0.1s ease;
+        }
+
+        .input-section input:focus {
+            border-width: 5px;
+            box-shadow: 6px 6px 0px var(--border);
+        }
+
+        .input-section input::placeholder {
+            color: #888;
+            font-style: italic;
+        }
+
+        .add-btn {
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            font-weight: bold;
+            font-family: inherit;
+            background-color: var(--primary);
+            color: var(--bg);
+            border: 3px solid var(--border);
+            cursor: pointer;
+            box-shadow: 4px 4px 0px var(--border);
+            transition: all 0.1s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .add-btn:hover {
+            background-color: #E64A19;
+        }
+
+        .add-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px var(--border);
+        }
+
+        .add-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* ===== TODO LIST ===== */
+        .todo-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            border: 4px solid var(--border);
+            background-color: var(--bg);
+            box-shadow: 6px 6px 0px var(--border);
+            overflow: hidden;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.25rem 1.5rem;
+            border-bottom: 3px solid var(--border);
+            background-color: var(--bg);
+            transition: background-color 0.1s ease;
+        }
+
+        .todo-item:last-child {
+            border-bottom: none;
+        }
+
+        .todo-item:hover {
+            background-color: #FFF8E1;
+        }
+
+        .todo-item.completed {
+            background-color: rgba(255, 235, 59, 0.1);
+        }
+
+        .todo-item.completed:hover {
+            background-color: rgba(255, 235, 59, 0.2);
+        }
+
+        /* ===== CHECKBOX ===== */
+        .checkbox {
+            width: 24px;
+            height: 24px;
+            min-width: 24px;
+            border: 3px solid var(--border);
+            background-color: var(--bg);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 3px 3px 0px var(--border);
+            transition: all 0.1s ease;
+        }
+
+        .checkbox:hover {
+            background-color: #FFF8E1;
+        }
+
+        .checkbox:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px var(--border);
+        }
+
+        .checkbox.completed {
+            background-color: var(--accent);
+            border-color: var(--border);
+        }
+
+        .checkbox.completed::after {
+            content: '';
+            display: block;
+            width: 8px;
+            height: 14px;
+            border: 3px solid var(--border);
+            border-top: none;
+            border-left: none;
+            transform: rotate(45deg) translate(-2px, -2px);
+        }
+
+        /* ===== TODO TEXT ===== */
+        .todo-text {
+            flex: 1;
+            font-size: 1rem;
+            word-break: break-word;
+            cursor: pointer;
+            padding: 0.25rem 0;
+        }
+
+        .todo-item.completed .todo-text {
+            text-decoration: line-through;
+            text-decoration-thickness: 2px;
+            color: #888;
+        }
+
+        /* ===== EDIT INPUT ===== */
+        .edit-input {
+            flex: 1;
+            padding: 0.5rem;
+            font-size: 1rem;
+            font-family: inherit;
+            border: 3px solid var(--border);
+            background-color: var(--bg);
+            color: var(--text);
+            box-shadow: 3px 3px 0px var(--border);
+            outline: none;
+        }
+
+        .edit-input:focus {
+            border-width: 4px;
+            box-shadow: 4px 4px 0px var(--border);
+        }
+
+        /* ===== DELETE BUTTON ===== */
+        .delete-btn {
+            width: 24px;
+            height: 24px;
+            min-width: 24px;
+            padding: 0;
+            font-size: 1.2rem;
+            font-weight: bold;
+            font-family: inherit;
+            background-color: transparent;
+            color: var(--text);
+            border: 2px solid var(--border);
+            cursor: pointer;
+            box-shadow: 2px 2px 0px var(--border);
+            transition: all 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .delete-btn:hover {
+            background-color: var(--delete);
+            color: white;
+            border-color: var(--border);
+        }
+
+        .delete-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 0px 0px 0px var(--border);
+        }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            padding: 3rem 1.5rem;
+            text-align: center;
+            border: 4px solid var(--border);
+            background-color: var(--bg);
+            box-shadow: 6px 6px 0px var(--border);
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #888;
+            letter-spacing: 0.1em;
+        }
+
+        /* ===== FILTER & COUNTER SECTION ===== */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            padding: 1.5rem;
+            border: 4px solid var(--border);
+            background-color: var(--bg);
+            box-shadow: 6px 6px 0px var(--border);
+        }
+
+        .counter {
+            font-size: 1rem;
+            font-weight: bold;
+            text-align: center;
+            letter-spacing: 0.05em;
+        }
+
+        .counter span {
+            color: var(--primary);
+        }
+
+        .filters {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 0.75rem 1.5rem;
+            font-size: 0.9rem;
+            font-weight: bold;
+            font-family: inherit;
+            background-color: var(--bg);
+            color: var(--text);
+            border: 3px solid var(--border);
+            cursor: pointer;
+            box-shadow: 3px 3px 0px var(--border);
+            transition: all 0.1s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .filter-btn:hover {
+            background-color: #FFF8E1;
+        }
+
+        .filter-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px var(--border);
+        }
+
+        .filter-btn.active {
+            background-color: var(--primary);
+            color: var(--bg);
+            border-color: var(--border);
+        }
+
+        .filter-btn.active:hover {
+            background-color: #E64A19;
+        }
+
+        /* ===== CLEAR COMPLETED ===== */
+        .clear-section {
+            display: flex;
+            justify-content: center;
+        }
+
+        .clear-btn {
+            padding: 0.75rem 1.5rem;
+            font-size: 0.9rem;
+            font-weight: bold;
+            font-family: inherit;
+            background-color: transparent;
+            color: var(--delete);
+            border: 3px solid var(--border);
+            cursor: pointer;
+            box-shadow: 3px 3px 0px var(--border);
+            transition: all 0.1s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .clear-btn:hover {
+            background-color: var(--delete);
+            color: var(--bg);
+        }
+
+        .clear-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px var(--border);
+        }
+
+        .clear-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .clear-btn:disabled:hover {
+            background-color: transparent;
+            color: var(--delete);
+        }
+
+        /* ===== FOOTER ===== */
+        footer {
+            text-align: center;
+            padding: 1rem;
+            font-size: 0.8rem;
+            color: #888;
+            letter-spacing: 0.05em;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 500px) {
+            .input-section {
+                flex-direction: column;
+            }
+
+            .add-btn {
+                width: 100%;
+            }
+
+            .todo-item {
+                padding: 1rem;
+            }
+
+            .filters {
+                gap: 0.25rem;
+            }
+
+            .filter-btn {
+                padding: 0.5rem 1rem;
+                font-size: 0.8rem;
+            }
+        }
+
+        @media (max-width: 320px) {
+            body {
+                padding: 1rem 0.5rem;
+            }
+
+            header h1 {
+                font-size: 1.8rem;
+            }
+
+            .input-section input {
+                padding: 0.5rem;
+            }
+
+            .todo-text {
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>NEO-TODO</h1>
+            <p>BRUTALIST TASK MANAGEMENT</p>
+        </header>
+
+        <main>
+            <section class="input-section">
+                <input 
+                    type="text" 
+                    id="todo-input" 
+                    placeholder="WHAT NEEDS TO BE DONE?"
+                    maxlength="200"
+                    autocomplete="off"
+                >
+                <button id="add-btn" class="add-btn" disabled>ADD</button>
+            </section>
+
+            <section class="todo-list" id="todo-list">
+                <!-- Todo items will be inserted here -->
+            </section>
+
+            <section class="controls">
+                <div class="counter" id="counter">
+                    <span id="active-count">0</span> ITEMS LEFT
+                </div>
+                <div class="filters">
+                    <button class="filter-btn active" data-filter="all">ALL</button>
+                    <button class="filter-btn" data-filter="active">ACTIVE</button>
+                    <button class="filter-btn" data-filter="completed">COMPLETED</button>
+                </div>
+                <div class="clear-section">
+                    <button id="clear-btn" class="clear-btn" disabled>CLEAR COMPLETED</button>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>NEO-BRUTALIST DESIGN | OFFLINE-FIRST | ZERO DEPENDENCIES</p>
+        </footer>
+    </div>
+
+    <script>
+        // ===== DATA MODEL =====
+        const STORAGE_KEY = 'neo-todos';
+
+        // ===== STATE =====
+        let todos = [];
+        let currentFilter = 'all';
+
+        // ===== DOM ELEMENTS =====
+        const todoInput = document.getElementById('todo-input');
+        const addBtn = document.getElementById('add-btn');
+        const todoList = document.getElementById('todo-list');
+        const activeCount = document.getElementById('active-count');
+        const counter = document.getElementById('counter');
+        const clearBtn = document.getElementById('clear-btn');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+
+        // ===== INITIALIZATION =====
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTodos();
+            setupEventListeners();
+            render();
+        });
+
+        // ===== LOCALSTORAGE FUNCTIONS =====
+        function loadTodos() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    todos = JSON.parse(saved);
+                } catch (e) {
+                    todos = [];
+                }
+            } else {
+                todos = [];
+            }
+        }
+
+        function saveTodos() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+        }
+
+        // ===== CORE FUNCTIONS =====
+        function addTodo(text) {
+            const trimmed = text.trim();
+            if (!trimmed || trimmed.length === 0) return null;
+            
+            // Remove newlines
+            const cleanText = trimmed.replace(/[\r\n]/g, ' ').trim();
+            
+            // Truncate to 200 chars
+            const finalText = cleanText.substring(0, 200);
+            
+            const newTodo = {
+                id: crypto.randomUUID(),
+                text: finalText,
+                completed: false,
+                created_at: Date.now()
+            };
+            
+            todos.push(newTodo);
+            saveTodos();
+            return newTodo;
+        }
+
+        function toggleTodo(id) {
+            const todo = todos.find(t => t.id === id);
+            if (todo) {
+                todo.completed = !todo.completed;
+                saveTodos();
+                return todo;
+            }
+            return null;
+        }
+
+        function deleteTodo(id) {
+            todos = todos.filter(t => t.id !== id);
+            saveTodos();
+        }
+
+        function editTodo(id, text) {
+            const trimmed = text.trim();
+            if (!trimmed || trimmed.length === 0) return null;
+            
+            const cleanText = trimmed.replace(/[\r\n]/g, ' ').trim();
+            const finalText = cleanText.substring(0, 200);
+            
+            const todo = todos.find(t => t.id === id);
+            if (todo) {
+                todo.text = finalText;
+                saveTodos();
+                return todo;
+            }
+            return null;
+        }
+
+        function clearCompleted() {
+            todos = todos.filter(t => !t.completed);
+            saveTodos();
+        }
+
+        function filterTodos(filter) {
+            switch (filter) {
+                case 'active':
+                    return todos.filter(t => !t.completed);
+                case 'completed':
+                    return todos.filter(t => t.completed);
+                default:
+                    return [...todos];
+            }
+        }
+
+        // ===== RENDERING =====
+        function render() {
+            renderTodoList();
+            updateCounter();
+            updateClearButton();
+            updateFilterButtons();
+        }
+
+        function renderTodoList() {
+            const filtered = filterTodos(currentFilter);
+            
+            if (filtered.length === 0) {
+                todoList.innerHTML = '<div class="empty-state">NOTHING TO DO.</div>';
+                return;
+            }
+
+            todoList.innerHTML = filtered.map(todo => createTodoItemHTML(todo)).join('');
+            
+            // Add event listeners to new elements
+            addTodoItemEventListeners();
+        }
+
+        function createTodoItemHTML(todo) {
+            const completedClass = todo.completed ? 'completed' : '';
+            const checkboxClass = todo.completed ? 'checkbox completed' : 'checkbox';
+            
+            return `
+                <div class="todo-item ${completedClass}" data-id="${todo.id}">
+                    <div class="${checkboxClass}" data-id="${todo.id}"></div>
+                    <div class="todo-text" data-id="${todo.id}">${escapeHtml(todo.text)}</div>
+                    <button class="delete-btn" data-id="${todo.id}" aria-label="Delete">×</button>
+                </div>
+            `;
+        }
+
+        function createEditInputHTML(todo) {
+            return `
+                <div class="todo-item ${todo.completed ? 'completed' : ''}" data-id="${todo.id}">
+                    <div class="checkbox ${todo.completed ? 'completed' : ''}" data-id="${todo.id}"></div>
+                    <input 
+                        type="text" 
+                        class="edit-input" 
+                        data-id="${todo.id}"
+                        value="${escapeHtml(todo.text)}"
+                        maxlength="200"
+                        autocomplete="off"
+                    >
+                    <button class="delete-btn" data-id="${todo.id}" aria-label="Delete">×</button>
+                </div>
+            `;
+        }
+
+        // ===== EVENT LISTENERS =====
+        function setupEventListeners() {
+            // Add button
+            addBtn.addEventListener('click', handleAdd);
+            
+            // Input validation
+            todoInput.addEventListener('input', () => {
+                const hasText = todoInput.value.trim().length > 0;
+                addBtn.disabled = !hasText;
+            });
+            
+            todoInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && !addBtn.disabled) {
+                    handleAdd();
+                }
+            });
+
+            // Filter buttons
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    currentFilter = btn.dataset.filter;
+                    render();
+                });
+            });
+
+            // Clear button
+            clearBtn.addEventListener('click', () => {
+                clearCompleted();
+                render();
+            });
+        }
+
+        function addTodoItemEventListeners() {
+            // Checkbox toggle
+            document.querySelectorAll('.checkbox').forEach(checkbox => {
+                checkbox.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const id = checkbox.dataset.id;
+                    toggleTodo(id);
+                    render();
+                });
+            });
+
+            // Delete button
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const id = btn.dataset.id;
+                    deleteTodo(id);
+                    render();
+                });
+            });
+
+            // Double-click to edit
+            document.querySelectorAll('.todo-text').forEach(textEl => {
+                textEl.addEventListener('dblclick', (e) => {
+                    e.stopPropagation();
+                    const id = textEl.dataset.id;
+                    enterEditMode(id);
+                });
+            });
+        }
+
+        function enterEditMode(id) {
+            const todo = todos.find(t => t.id === id);
+            if (!todo) return;
+
+            // Find the todo item in the DOM
+            const todoItem = document.querySelector(`.todo-item[data-id="${id}"]`);
+            if (!todoItem) return;
+
+            // Replace with edit input
+            todoItem.innerHTML = createEditInputHTML(todo);
+            
+            // Focus the input and select text
+            const editInput = todoItem.querySelector('.edit-input');
+            editInput.focus();
+            editInput.setSelectionRange(0, editInput.value.length);
+
+            // Add event listeners for edit mode
+            const checkbox = todoItem.querySelector('.checkbox');
+            const deleteBtn = todoItem.querySelector('.delete-btn');
+
+            checkbox.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleTodo(id);
+                render();
+            });
+
+            deleteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                deleteTodo(id);
+                render();
+            });
+
+            // Handle save on blur
+            editInput.addEventListener('blur', () => {
+                exitEditMode(id, editInput.value);
+            });
+
+            // Handle save on Enter
+            editInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    exitEditMode(id, editInput.value);
+                }
+            });
+
+            // Handle cancel on Escape
+            editInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    render();
+                }
+            });
+        }
+
+        function exitEditMode(id, newText) {
+            const todo = todos.find(t => t.id === id);
+            if (!todo) return;
+
+            // Only update if text changed and is valid
+            if (newText.trim() && newText !== todo.text) {
+                editTodo(id, newText);
+            }
+            
+            render();
+        }
+
+        function handleAdd() {
+            const text = todoInput.value;
+            if (text.trim()) {
+                addTodo(text);
+                todoInput.value = '';
+                addBtn.disabled = true;
+                render();
+            }
+        }
+
+        // ===== UI UPDATES =====
+        function updateCounter() {
+            const count = todos.filter(t => !t.completed).length;
+            activeCount.textContent = count;
+        }
+
+        function updateClearButton() {
+            const hasCompleted = todos.some(t => t.completed);
+            clearBtn.disabled = !hasCompleted;
+        }
+
+        function updateFilterButtons() {
+            filterBtns.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === currentFilter);
+            });
+        }
+
+        // ===== UTILITY =====
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
